@@ -1,0 +1,407 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Team Reveal</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: one dark stage, one team at a time, captain slams in first, then the roster files in. */
+:root{
+  --ink:#0b0d14;
+  --panel:#141826;
+  --text:#f3efe6;
+  --muted:#8e93a8;
+  --gold:#ffc83d;
+  --cyan:#35e0ff;
+  --ember:#ff6a3d;
+  --accent:var(--gold);
+  --display:'Anton','Impact','Arial Narrow',sans-serif;
+  --body:'Barlow','Helvetica Neue',Arial,sans-serif;
+  color-scheme:dark;
+}
+*{box-sizing:border-box}
+html,body{height:100%;margin:0}
+body{
+  background:radial-gradient(1200px 700px at 50% -10%,#1d2340 0%,var(--ink) 60%);
+  color:var(--text);font-family:var(--body);font-size:18px;
+  overflow-x:hidden;
+}
+#fx{position:fixed;inset:0;pointer-events:none;z-index:5}
+.wrap{min-height:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;padding:32px 16px;gap:24px;text-align:center}
+.hidden{display:none!important}
+h1,h2,.display{font-family:var(--display);font-weight:400;letter-spacing:.02em;text-transform:uppercase;margin:0;text-wrap:balance}
+.eyebrow{color:var(--muted);letter-spacing:.3em;text-transform:uppercase;font-size:.8rem}
+.big{font-size:clamp(3rem,13vw,8rem);line-height:.95}
+.gold{color:var(--gold)}
+button{
+  font-family:var(--display);font-size:1.3rem;letter-spacing:.08em;text-transform:uppercase;
+  background:var(--accent);color:#14100a;border:0;border-radius:6px;padding:14px 32px;cursor:pointer;
+  transition:transform .15s, opacity .2s;
+}
+button:hover:not(:disabled){transform:translateY(-2px) scale(1.03)}
+button:disabled{opacity:.3;cursor:default}
+button:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--text);outline-offset:3px}
+.link{background:none;color:var(--muted);font-family:var(--body);font-size:.9rem;letter-spacing:.05em;text-transform:none;padding:6px 10px;text-decoration:underline}
+
+/* team view */
+.chip{display:inline-block;border:2px solid var(--accent);color:var(--accent);padding:4px 14px;border-radius:999px;letter-spacing:.2em;text-transform:uppercase;font-size:.8rem}
+#count{font-family:var(--display);font-size:clamp(6rem,30vw,16rem);line-height:1;color:var(--accent);min-height:1em}
+.pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
+@keyframes pop{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
+#cap{display:flex;flex-direction:column;gap:6px;align-items:center}
+#cap .name{font-size:clamp(3rem,12vw,7rem);line-height:1;color:var(--text)}
+#cap .tag{color:var(--accent);letter-spacing:.35em;text-transform:uppercase;font-size:.9rem}
+.teamname{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.4rem,4vw,2.2rem);color:var(--accent);letter-spacing:.06em;padding:2px 10px;border-bottom:2px dashed transparent}
+.teamname:hover{border-bottom-color:var(--muted)}
+#roster{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:900px}
+#roster li{background:var(--panel);border:1px solid #262c44;border-left:4px solid var(--accent);border-radius:8px;padding:10px 20px;font-weight:600;font-size:1.15rem;animation:slide .5s ease-out both}
+@keyframes slide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
+
+/* finale */
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(240px,1fr));gap:16px;width:100%;max-width:1200px;text-align:left}
+.card{background:var(--panel);border:1px solid #262c44;border-top:5px solid var(--accent);border-radius:10px;padding:16px 18px}
+.card h3{font-family:var(--display);font-weight:400;text-transform:uppercase;font-size:1.5rem;margin:6px 0 2px;color:var(--accent)}
+.card .cap{font-weight:600;margin:0 0 8px}
+.card .cap span{color:var(--muted);font-weight:400;font-size:.85rem;letter-spacing:.15em;text-transform:uppercase}
+.card ul{margin:0;padding-left:18px;color:#d6d3ca;line-height:1.55}
+.sec{width:100%;max-width:1200px;text-align:left;display:flex;align-items:baseline;gap:12px;margin-top:8px}
+.sec h2{font-size:1.6rem}
+#flash{position:fixed;inset:0;pointer-events:none;z-index:6;opacity:0;background:radial-gradient(circle at 50% 38%,#fff 0%,var(--accent) 35%,transparent 70%)}
+#flash.go{animation:flash .7s ease-out}
+@keyframes flash{0%{opacity:.95}100%{opacity:0}}
+.shake{animation:shake .5s cubic-bezier(.36,.07,.19,.97)}
+@keyframes shake{10%,90%{transform:translate(-3px,1px)}20%,80%{transform:translate(5px,-2px)}30%,50%,70%{transform:translate(-8px,3px)}40%,60%{transform:translate(8px,-3px)}}
+#capname.pop{text-shadow:0 0 30px var(--accent),0 0 80px var(--accent)}
+/* grand name spotlight */
+#spot{position:fixed;inset:0;z-index:4;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:18px;padding:24px;text-align:center;
+  background:radial-gradient(ellipse 80% 60% at 50% 50%,color-mix(in srgb,var(--accent) 28%,#05060b) 0%,#05060b 70%);
+  opacity:0;pointer-events:none;transition:opacity .3s}
+#spot.on{opacity:1}
+#spot::before,#spot::after{content:"";position:absolute;left:50%;top:50%;width:20vmin;height:20vmin;margin:-10vmin 0 0 -10vmin;border-radius:50%;border:3px solid var(--accent);opacity:0}
+#spot.on::before{animation:ring 1.3s ease-out .25s}
+#spot.on::after{animation:ring 1.3s ease-out .5s}
+@keyframes ring{0%{transform:scale(.2);opacity:.9}100%{transform:scale(7);opacity:0}}
+#spotbeam{position:absolute;inset:0;background:conic-gradient(from 0deg at 50% 50%,transparent 0 8%,color-mix(in srgb,var(--accent) 18%,transparent) 10%,transparent 12% 33%,color-mix(in srgb,var(--accent) 14%,transparent) 35%,transparent 37% 58%,color-mix(in srgb,var(--accent) 18%,transparent) 60%,transparent 62% 83%,color-mix(in srgb,var(--accent) 14%,transparent) 85%,transparent 87%);animation:spin 14s linear infinite;mask-image:radial-gradient(circle,#000 0%,transparent 70%);-webkit-mask-image:radial-gradient(circle,#000 0%,transparent 70%)}
+@keyframes spin{to{transform:rotate(360deg)}}
+#spottag{position:relative;font-family:var(--display);letter-spacing:.4em;text-transform:uppercase;color:var(--accent);font-size:clamp(1rem,3.5vw,1.6rem);opacity:0}
+#spot.on #spottag{animation:fadein .6s ease-out .1s forwards}
+@keyframes fadein{to{opacity:1}}
+#spotname{position:relative;font-family:var(--display);text-transform:uppercase;line-height:1;font-size:clamp(3.4rem,17vw,13rem);display:flex;flex-wrap:wrap;justify-content:center;column-gap:.28em;color:var(--text);perspective:800px;
+  text-shadow:0 0 24px color-mix(in srgb,var(--accent) 70%,transparent),0 0 90px var(--accent)}
+#spotname.cap{font-size:clamp(4rem,21vw,17rem);color:#fff}
+#spotname .word{display:inline-block;white-space:nowrap}
+#spotname .l{display:inline-block;opacity:0;transform:translateY(40%) scale(3) rotateX(80deg);filter:blur(16px);animation:letter .6s cubic-bezier(.2,1.5,.3,1) forwards;animation-delay:calc(var(--i)*75ms + .2s)}
+@keyframes letter{60%{filter:blur(0)}100%{opacity:1;transform:none;filter:blur(0)}}
+#spotline{position:relative;height:5px;width:0;background:var(--accent);border-radius:3px;box-shadow:0 0 24px var(--accent)}
+#spot.on #spotline{animation:line 1s ease-out .5s forwards}
+@keyframes line{to{width:min(70vw,640px)}}
+#np{position:fixed;left:10px;bottom:max(10px,env(safe-area-inset-bottom));z-index:10;color:var(--muted);font-size:.85rem;letter-spacing:.05em;opacity:0;transition:opacity .5s;pointer-events:none}
+#np.on{opacity:1}
+@media (prefers-reduced-motion:reduce){.pop,#roster li{animation:none}#flash.go,.shake{animation:none}#spotname .l{animation:none;opacity:1;transform:none;filter:none}#spotbeam,#spot::before,#spot::after{animation:none}#spotline{animation:none;width:min(70vw,640px)}}
+</style>
+</head>
+<body>
+<canvas id="fx"></canvas>
+<div id="flash"></div>
+<div id="spot" aria-live="polite"><div id="spotbeam"></div><div id="spottag"></div><div id="spotname"></div><div id="spotline"></div></div>
+<div id="np"></div>
+<button class="link" id="mute" aria-label="Toggle music" style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:10">🔊 Music on</button>
+
+<section id="intro" class="wrap">
+  <div class="eyebrow">Lajpat Nagar &middot; Sector 52</div>
+  <h1 class="display big">The teams<br><span class="gold">are in</span></h1>
+  <p class="eyebrow" id="stats"></p>
+  <button id="begin">Begin the reveal</button>
+</section>
+
+<section id="team" class="wrap hidden">
+  <div class="chip" id="where"></div>
+  <div id="count" aria-live="polite"></div>
+  <div id="cap" class="hidden">
+    <div class="tag">Captain</div>
+    <div class="name display" id="capname"></div>
+    <div class="teamname" id="tname" contenteditable="true" spellcheck="false" title="Click to type the team name"></div>
+  </div>
+  <ul id="roster"></ul>
+  <div>
+    <button id="next" disabled>Next team</button>
+  </div>
+  <button class="link" id="skip">Skip to all teams</button>
+</section>
+
+<section id="finale" class="wrap hidden">
+  <div class="eyebrow">Let the games begin</div>
+  <h1 class="display big">Meet the<br><span class="gold">teams</span></h1>
+  <div id="all" style="width:100%;display:flex;flex-direction:column;align-items:center;gap:24px"></div>
+  <button id="again">Replay the reveal</button>
+</section>
+
+<script>
+const CENTERS = [
+  {name:'Lajpat Nagar', color:'#35e0ff', teams:[
+    ['Dr Rohit','Bhanvi','Dr Dishika','Ahmed','Amir','Karan'],
+    ['Niharika','Ravneet','Anmol','Jyoti','Aanandi','Nishi'],
+    ['Prashant','Hemant','Sabia','Himshika','Goma']
+  ]},
+  {name:'Sector 52', color:'#ff6a3d', teams:[
+    ['Brahm','Nidhi','Ankit','Bajrang','Bansi','Vanshika','Dr Anurag'],
+    ['Rakhi','Himanshu','Sandeep','Nawaz','Vishal','Sachin','Shivani'],
+    ['Prashant','Tanishq','Neha','Ravi','Deepanshu','Puneet','Tripti'],
+    ['Mohit','Dixita','Aamir','Mehak','Manish','Parthiv']
+  ]}
+];
+/* Fill these in when captains send their names; they can also be typed on screen. */
+const TEAM_NAMES = {};
+
+const queue = [];
+CENTERS.forEach(c => c.teams.forEach((t,i) => queue.push({center:c.name, color:c.color, n:i+1, captain:t[0], members:t.slice(1)})));
+queue.forEach((q,i)=>q.key='t'+i);
+const total = queue.reduce((s,q)=>s+1+q.members.length,0);
+document.getElementById('stats').textContent = queue.length+' captains · '+total+' players · 2 centers';
+
+const $ = id => document.getElementById(id);
+const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
+const sleep = ms => new Promise(r=>setTimeout(r, reduce?Math.min(ms,60):ms));
+let names = Object.assign({}, TEAM_NAMES);
+try { Object.assign(names, JSON.parse(localStorage.getItem('teamNames')||'{}')); } catch(e){}
+function saveNames(){ try{ localStorage.setItem('teamNames', JSON.stringify(names)); }catch(e){} }
+const nameOf = q => names[q.key] || ('Team '+q.captain);
+
+function show(id){ ['intro','team','finale'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); window.scrollTo(0,0); }
+
+let idx = -1, token = 0;
+function letterize(text){
+  const w=$('spotname'); w.innerHTML=''; let i=0;
+  text.split(' ').forEach(word=>{
+    const ws=document.createElement('span'); ws.className='word';
+    [...word].forEach(ch=>{ const l=document.createElement('span'); l.className='l'; l.textContent=ch; l.style.setProperty('--i',i++); ws.appendChild(l); });
+    w.appendChild(ws);
+  });
+  return i;
+}
+/* full-screen, letter-by-letter name slam. calls onLand when the last letter lands */
+async function spotlight(my, text, tag, o){
+  o=o||{}; const s=$('spot');
+  $('spottag').textContent=tag; $('spotname').className=o.cap?'cap':'';
+  s.classList.remove('on'); void s.offsetWidth;
+  const n=letterize(text); s.classList.add('on');
+  sfx.rise(); 
+  for(let k=0;k<n;k++){ setTimeout(()=>{ if(my===token) sfx.letter(k); }, 200+k*75); }
+  await sleep(200+n*75+250);
+  if(my!==token) return false;
+  if(o.onLand) o.onLand();
+  await sleep(o.hold||1000);
+  if(my!==token) return false;
+  s.classList.remove('on'); await sleep(350);
+  return my===token;
+}
+function closeSpot(){ $('spot').classList.remove('on'); }
+async function reveal(i){
+  const my = ++token; idx = i; const q = queue[i]; closeSpot();
+  document.documentElement.style.setProperty('--accent', q.color);
+  show('team'); mood('build');
+  $('where').textContent = q.center+' · Team '+q.n+' of '+CENTERS.find(c=>c.name===q.center).teams.length;
+  $('cap').classList.add('hidden'); $('roster').innerHTML=''; $('next').disabled=true;
+  $('count').classList.remove('hidden');
+  for (const n of ['3','2','1']){
+    if(my!==token) return;
+    sfx.tick(n); $('count').textContent=n; $('count').classList.remove('pop'); void $('count').offsetWidth; $('count').classList.add('pop');
+    await sleep(750);
+  }
+  if(my!==token) return;
+  $('count').classList.add('hidden'); $('count').textContent='';
+  $('capname').textContent=q.captain;
+  const tn=$('tname'); tn.textContent=nameOf(q);
+  const ok = await spotlight(my, q.captain, 'Captain · '+q.center+' · Team '+q.n, {cap:true, hold:1700, onLand:()=>{ hit(q); setTimeout(()=>{ if(my===token) mood('cruise'); },2800); }});
+  if(!ok) return;
+  $('cap').classList.remove('hidden'); $('capname').classList.remove('pop'); void $('capname').offsetWidth; $('capname').classList.add('pop');
+  await sleep(700);
+  for (let k=0;k<q.members.length;k++){
+    const m=q.members[k];
+    if(my!==token) return;
+    const ok2 = await spotlight(my, m, 'Player '+(k+1)+' of '+q.members.length, {hold:850, onLand:()=>{ burst(q.color,45); sfx.member(); sfx.slam(); }});
+    if(!ok2) return;
+    const li=document.createElement('li'); li.textContent=m; $('roster').appendChild(li);
+    await sleep(250);
+  }
+  if(my!==token) return;
+  burst(q.color, 60); sfx.fanfare();
+  $('next').textContent = i===queue.length-1 ? 'See all teams' : 'Next team';
+  $('next').disabled=false; $('next').focus({preventScroll:true});
+}
+$('tname').addEventListener('input', e=>{ if(idx>=0){ const v=e.target.textContent.trim(); if(v) names[queue[idx].key]=v; else delete names[queue[idx].key]; saveNames(); }});
+$('tname').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }});
+
+function finale(){
+  token++; closeSpot(); show('finale'); document.documentElement.style.setProperty('--accent', '#ffc83d');
+  const root=$('all'); root.innerHTML='';
+  CENTERS.forEach(c=>{
+    const sec=document.createElement('div'); sec.className='sec'; sec.style.setProperty('--accent', c.color);
+    sec.innerHTML='<h2 class="display" style="color:'+c.color+'">'+c.name+'</h2>'; root.appendChild(sec);
+    const g=document.createElement('div'); g.className='grid';
+    queue.filter(q=>q.center===c.name).forEach(q=>{
+      const d=document.createElement('div'); d.className='card'; d.style.setProperty('--accent', c.color);
+      d.innerHTML='<div class="eyebrow">Team '+q.n+'</div><h3></h3><p class="cap"><span>Captain</span><br></p><ul></ul>';
+      d.querySelector('h3').textContent=nameOf(q);
+      d.querySelector('.cap').appendChild(document.createTextNode(q.captain));
+      q.members.forEach(m=>{const li=document.createElement('li'); li.textContent=m; d.querySelector('ul').appendChild(li);});
+      g.appendChild(d);
+    });
+    root.appendChild(g);
+  });
+  burst('#ffc83d', 140); sfx.fanfare(); mood('drop'); setTimeout(()=>mood('cruise'),3000);
+}
+
+/* music: synthesized cinematic score (strings, brass, timpani, bells, reverb); starts on first tap */
+let actx=null, master=null, verb=null, muted=false, bgTimer=null, bar=0, nextBar=0, mi=0;
+function ac(){
+  if(!actx){ try{
+    actx=new (window.AudioContext||window.webkitAudioContext)();
+    const comp=actx.createDynamicsCompressor();
+    master=actx.createGain(); master.gain.value=.9; master.connect(comp); comp.connect(actx.destination);
+    const len=Math.floor(actx.sampleRate*2.8), buf=actx.createBuffer(2,len,actx.sampleRate);
+    for(let c=0;c<2;c++){ const d=buf.getChannelData(c); for(let i=0;i<len;i++) d[i]=(Math.random()*2-1)*Math.pow(1-i/len,2.8); }
+    verb=actx.createConvolver(); verb.buffer=buf;
+    const vg=actx.createGain(); vg.gain.value=.5; verb.connect(vg); vg.connect(master);
+  }catch(e){} }
+  if(actx&&actx.state==='suspended') actx.resume();
+  return actx;
+}
+/* one warm voice: detuned oscillators -> lowpass -> envelope -> dry + reverb */
+function note(f,t0,d,o){
+  const a=ac(); if(!a||!master||muted) return; o=o||{};
+  const t=a.currentTime+t0, n=o.voices||2, vol=(o.vol||.05)/Math.sqrt(n), at=o.attack||.02, rel=o.rel||.3, cut=o.cut||2400;
+  const g=a.createGain(), lp=a.createBiquadFilter();
+  lp.type='lowpass'; lp.frequency.setValueAtTime(o.swell?cut*.3:cut,t);
+  if(o.swell) lp.frequency.exponentialRampToValueAtTime(cut,t+at+.15);
+  g.gain.setValueAtTime(.0001,t); g.gain.linearRampToValueAtTime(vol,t+at);
+  g.gain.setValueAtTime(vol,t+Math.max(at,d)); g.gain.exponentialRampToValueAtTime(.0001,t+Math.max(at,d)+rel);
+  lp.connect(g); g.connect(master);
+  const w=a.createGain(); w.gain.value=o.wet==null?.5:o.wet; g.connect(w); w.connect(verb);
+  for(let i=0;i<n;i++){
+    const osc=a.createOscillator(); osc.type=o.type||'sawtooth'; osc.frequency.value=f;
+    osc.detune.value=n>1?(i-(n-1)/2)*(o.det||12):0; osc.connect(lp);
+    osc.start(t); osc.stop(t+Math.max(at,d)+rel+.05);
+  }
+}
+function drum(t0,v,f0){
+  const a=ac(); if(!a||!master||muted) return; v=v||.5;
+  const t=a.currentTime+t0, o=a.createOscillator(), g=a.createGain(), w=a.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(f0||100,t); o.frequency.exponentialRampToValueAtTime(42,t+.4);
+  g.gain.setValueAtTime(v,t); g.gain.exponentialRampToValueAtTime(.0001,t+1);
+  o.connect(g); g.connect(master); w.gain.value=.45; g.connect(w); w.connect(verb); o.start(t); o.stop(t+1.05);
+  const nb=a.createBuffer(1,Math.floor(a.sampleRate*.12),a.sampleRate), d=nb.getChannelData(0);
+  for(let i=0;i<d.length;i++) d[i]=(Math.random()*2-1)*(1-i/d.length);
+  const ns=a.createBufferSource(), nf=a.createBiquadFilter(), ng=a.createGain();
+  ns.buffer=nb; nf.type='lowpass'; nf.frequency.value=800; ng.gain.value=v*.5;
+  ns.connect(nf); nf.connect(ng); ng.connect(master); ns.start(t);
+}
+function bell(f,t0,v){ [[1,1],[2,.5],[3,.28],[4.2,.14]].forEach(([r,k])=>note(f*r,t0,.02,{type:'sine',vol:(v||.05)*k,attack:.005,rel:1.9-r*.25,voices:1,wet:.85})); }
+function brass(f,t0,d,v){ note(f,t0,d,{type:'sawtooth',vol:v||.07,attack:.07,rel:.7,cut:2200,swell:true,voices:3,det:8,wet:.55}); }
+function noiseBuf(a,sec){ const b=a.createBuffer(1,Math.floor(a.sampleRate*sec),a.sampleRate), d=b.getChannelData(0); for(let i=0;i<d.length;i++) d[i]=Math.random()*2-1; return b; }
+function riser(dur){ const a=ac(); if(!a||!master||muted) return; const t=a.currentTime, s=a.createBufferSource(), bp=a.createBiquadFilter(), g=a.createGain();
+  s.buffer=noiseBuf(a,dur+.1); bp.type='bandpass'; bp.Q.value=2.5; bp.frequency.setValueAtTime(300,t); bp.frequency.exponentialRampToValueAtTime(7000,t+dur);
+  g.gain.setValueAtTime(.0001,t); g.gain.exponentialRampToValueAtTime(.35,t+dur); g.gain.linearRampToValueAtTime(0,t+dur+.05);
+  s.connect(bp); bp.connect(g); g.connect(master); s.start(t); }
+function boom(){ const a=ac(); if(!a||!master||muted) return; const t=a.currentTime, o=a.createOscillator(), g=a.createGain();
+  o.type='sine'; o.frequency.setValueAtTime(75,t); o.frequency.exponentialRampToValueAtTime(28,t+1.2);
+  g.gain.setValueAtTime(1,t); g.gain.exponentialRampToValueAtTime(.0001,t+1.6); o.connect(g); g.connect(master); o.start(t); o.stop(t+1.7);
+  const s=a.createBufferSource(), hp=a.createBiquadFilter(), ng=a.createGain();
+  s.buffer=noiseBuf(a,2); hp.type='highpass'; hp.frequency.value=4500; ng.gain.setValueAtTime(.3,t); ng.gain.exponentialRampToValueAtTime(.0001,t+1.8);
+  s.connect(hp); hp.connect(ng); ng.connect(master); ng.connect(verb); s.start(t); }
+const sfx={
+  tick(n){ drum(0,.55,{3:90,2:105,1:125}[n]||100); if(n===1){ bell(784,0,.04); riser(.75); } },
+  captain(){ mi=0; boom(); drum(0,.9,100); drum(.16,.7,110); drum(.32,.8,95); [196,294,392,523,659].forEach(f=>brass(f,0,.9,.075)); [392,523,659,784].forEach(f=>brass(f,.34,1.1,.07)); [1047,1319,1568,2093,2637].forEach((f,i)=>bell(f,.1+i*.06,.05)); },
+  rise(){ riser(.9); },
+  slam(){ drum(0,.8,110); },
+  letter(k){ const sc=[659,784,880,1047,1175,1319,1568,1760]; bell(sc[k%sc.length],0,.035); },
+  member(){ const sc=[523,587,659,784,880,1047,1175,1319]; bell(sc[mi++%sc.length],0,.05); },
+  fanfare(){
+    drum(0,.7,100); drum(.18,.5,110);
+    [[196,0],[262,.14],[330,.28],[392,.42]].forEach(([f,t])=>brass(f,t,.28,.07));
+    [262,330,392,523].forEach(f=>brass(f,.62,1.4,.07));
+    drum(.62,.9,85); bell(1047,.62,.06); bell(1568,.78,.045); bell(2093,.94,.035);
+  }
+};
+/* energetic orchestral loop: string pad + driving bass + timpani + harp arpeggio (C - Am - F - G) */
+const beat=.56;
+const prog=[[65.4,[261.6,329.6,392]],[55,[220,261.6,329.6]],[43.65,[174.6,261.6,349.2]],[49,[196,246.9,392]]];
+function schedBar(){
+  const a=ac(); if(!a) return;
+  if(!nextBar||nextBar<a.currentTime) nextBar=a.currentTime+.05;
+  while(nextBar<a.currentTime+1.6){
+    const off=nextBar-a.currentTime, p=prog[bar%4], root=p[0], ch=p[1];
+    ch.forEach(f=>{ note(f,off,beat*4-.1,{type:'sawtooth',vol:.03,attack:.5,rel:.9,cut:1400,voices:3,det:10,wet:.7}); note(f*2,off,beat*4-.1,{type:'sine',vol:.012,attack:.6,rel:.9,voices:1,wet:.8}); });
+    for(let i=0;i<8;i++) note(root*2,off+i*beat/2,beat/2*.8,{type:'triangle',vol:i%2?.05:.08,attack:.01,rel:.12,voices:1,wet:.1});
+    drum(off,.5,90); drum(off+2*beat,.3,90);
+    const arp=[ch[0],ch[1],ch[2],ch[0]*2,ch[2],ch[1],ch[2],ch[1]*2];
+    arp.forEach((f,i)=>note(f*2,off+i*beat/2,.05,{type:'triangle',vol:.03,attack:.004,rel:.55,voices:1,wet:.7}));
+    nextBar+=beat*4; bar++;
+  }
+}
+function startBgm(){ if(bgTimer) return; schedBar(); bgTimer=setInterval(schedBar,400); }
+
+/* the song: muffled + lower during the countdown, filter flings open when the captain lands */
+const SONG='song.mp3';          /* drop your track in the project root with this name */
+const SONG_TITLE='Zinda - Siddharth Mahadevan, Farhan Akhtar';            /* optional: e.g. 'Artist - Song' shows a now-playing label */
+let song=null, songLP=null, songGain=null, songOK=false;
+function startSong(){
+  const a=ac(); if(!a||song) return;
+  try{
+    song=new Audio(SONG); song.loop=true; song.preload='auto';
+    const src=a.createMediaElementSource(song);
+    songLP=a.createBiquadFilter(); songLP.type='lowpass'; songLP.frequency.value=650;
+    songGain=a.createGain(); songGain.gain.value=.55;
+    src.connect(songLP); songLP.connect(songGain); songGain.connect(a.destination);
+    song.muted=muted;
+    song.addEventListener('playing',()=>{ songOK=true; if(SONG_TITLE){ $('np').textContent='♪ '+SONG_TITLE; $('np').classList.add('on'); } if(bgTimer){ clearInterval(bgTimer); bgTimer=null; } });
+    const pr=song.play(); if(pr&&pr.catch) pr.catch(()=>{ song=null; });
+  }catch(e){ song=null; }
+}
+function mood(m){
+  if(!songLP||!actx) return; const t=actx.currentTime;
+  const P={build:[650,.55,.6],drop:[18000,1,.08],cruise:[18000,.8,1.4]}[m];
+  songLP.frequency.cancelScheduledValues(t); songLP.frequency.setTargetAtTime(P[0],t,P[2]);
+  songGain.gain.cancelScheduledValues(t); songGain.gain.setTargetAtTime(P[1],t,P[2]);
+}
+function flashShake(){ const f=$('flash'), t=$('team'); f.classList.remove('go'); t.classList.remove('shake'); void f.offsetWidth; f.classList.add('go'); t.classList.add('shake'); }
+function hit(q){ burst(q.color,170); setTimeout(()=>burst(q.color,110),260); sfx.captain(); mood('drop'); flashShake(); }
+$('mute').onclick=()=>{ muted=!muted; if(song) song.muted=muted; $('mute').textContent=muted?'🔇 Music off':'🔊 Music on'; };
+
+$('begin').onclick=()=>{ ac(); startSong(); setTimeout(()=>{ if(!songOK) startBgm(); },1500); reveal(0); };
+$('next').onclick=()=>{ if(idx<queue.length-1) reveal(idx+1); else finale(); };
+$('skip').onclick=finale;
+$('again').onclick=()=>{ idx=-1; reveal(0); };
+addEventListener('keydown', e=>{
+  if(e.target.isContentEditable) return;
+  if(e.key===' '||e.key==='ArrowRight'){
+    if(!$('intro').classList.contains('hidden')) {e.preventDefault(); $('begin').click();}
+    else if(!$('team').classList.contains('hidden') && !$('next').disabled){e.preventDefault(); $('next').click();}
+  }
+});
+
+/* confetti */
+const cv=$('fx'), cx=cv.getContext('2d'); let parts=[], running=false;
+function size(){ cv.width=innerWidth; cv.height=innerHeight; } size(); addEventListener('resize',size);
+function burst(color, n=90){
+  if(reduce) return;
+  const cols=[color,'#ffc83d','#ffffff','#ff6a3d','#35e0ff'];
+  for(let i=0;i<n;i++){
+    const a=Math.random()*Math.PI*2, s=4+Math.random()*10;
+    parts.push({x:cv.width/2,y:cv.height*0.38,vx:Math.cos(a)*s,vy:Math.sin(a)*s-5,g:.28,r:3+Math.random()*5,c:cols[i%cols.length],l:90+Math.random()*50,rot:Math.random()*6});
+  }
+  if(!running){running=true;requestAnimationFrame(tick);}
+}
+function tick(){
+  cx.clearRect(0,0,cv.width,cv.height);
+  parts=parts.filter(p=>p.l>0);
+  parts.forEach(p=>{p.x+=p.vx;p.y+=p.vy;p.vy+=p.g;p.vx*=.99;p.l--;p.rot+=.2;
+    cx.save();cx.translate(p.x,p.y);cx.rotate(p.rot);cx.globalAlpha=Math.min(1,p.l/30);cx.fillStyle=p.c;cx.fillRect(-p.r,-p.r/2,p.r*2,p.r);cx.restore();});
+  if(parts.length) requestAnimationFrame(tick); else running=false;
+}
+</script>
+</body>
+</html>
