@@ -3,12 +3,12 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Team Reveal</title>
+<title>Fitness Challenge · Team Reveal</title>
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Anton&family=Barlow:wght@400;600&display=swap" rel="stylesheet">
 <style>
-/* Layout idea: one dark stage, one team at a time, captain slams in first, then the roster files in. */
+/* Layout idea: one dark stage, one team at a time; the team name slams in first, then its captain. */
 :root{
   --ink:#0b0d14;
   --panel:#141826;
@@ -52,10 +52,10 @@ button:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--tex
 .pop{animation:pop .6s cubic-bezier(.2,1.6,.4,1)}
 @keyframes pop{from{transform:scale(2.4);opacity:0}to{transform:scale(1);opacity:1}}
 #cap{display:flex;flex-direction:column;gap:6px;align-items:center}
-#cap .name{font-size:clamp(3rem,12vw,7rem);line-height:1;color:var(--text)}
+#cap .name{font-size:clamp(1.8rem,7vw,3.6rem);line-height:1;color:var(--text)}
 #cap .tag{color:var(--accent);letter-spacing:.35em;text-transform:uppercase;font-size:.9rem}
-.teamname{font-family:var(--display);text-transform:uppercase;font-size:clamp(1.4rem,4vw,2.2rem);color:var(--accent);letter-spacing:.06em;padding:2px 10px;border-bottom:2px dashed transparent}
-.teamname:hover{border-bottom-color:var(--muted)}
+.teamname{font-family:var(--display);text-transform:uppercase;font-size:clamp(3rem,13vw,8rem);line-height:1;color:var(--text);letter-spacing:.04em;padding:2px 10px;text-shadow:0 0 30px color-mix(in srgb,var(--accent) 60%,transparent),0 0 80px color-mix(in srgb,var(--accent) 40%,transparent)}
+#cap{gap:14px}
 #roster{list-style:none;margin:0;padding:0;display:flex;flex-wrap:wrap;gap:12px;justify-content:center;max-width:900px}
 #roster li{background:var(--panel);border:1px solid #262c44;border-left:4px solid var(--accent);border-radius:8px;padding:10px 20px;font-weight:600;font-size:1.15rem;animation:slide .5s ease-out both}
 @keyframes slide{from{transform:translateY(24px);opacity:0}to{transform:none;opacity:1}}
@@ -111,7 +111,7 @@ button:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--tex
 <button class="link" id="mute" aria-label="Toggle music" style="position:fixed;top:max(10px,env(safe-area-inset-top));right:10px;z-index:10">🔊 Music on</button>
 
 <section id="intro" class="wrap">
-  <div class="eyebrow">Lajpat Nagar &middot; Sector 52</div>
+  <div class="eyebrow">Fitness Challenge</div>
   <h1 class="display big">The teams<br><span class="gold">are in</span></h1>
   <p class="eyebrow" id="stats"></p>
   <button id="begin">Begin the reveal</button>
@@ -121,11 +121,10 @@ button:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--tex
   <div class="chip" id="where"></div>
   <div id="count" aria-live="polite"></div>
   <div id="cap" class="hidden">
+    <div class="teamname display" id="tname"></div>
     <div class="tag">Captain</div>
     <div class="name display" id="capname"></div>
-    <div class="teamname" id="tname" contenteditable="true" spellcheck="false" title="Click to type the team name"></div>
   </div>
-  <ul id="roster"></ul>
   <div>
     <button id="next" disabled>Next team</button>
   </div>
@@ -140,35 +139,22 @@ button:focus-visible,[contenteditable]:focus-visible{outline:3px solid var(--tex
 </section>
 
 <script>
-const CENTERS = [
-  {name:'Lajpat Nagar', color:'#35e0ff', teams:[
-    ['Dr Rohit','Bhanvi','Dr Dishika','Ahmed','Amir','Karan'],
-    ['Niharika','Ravneet','Anmol','Jyoti','Aanandi','Nishi'],
-    ['Prashant','Hemant','Sabia','Himshika','Goma']
-  ]},
-  {name:'Sector 52', color:'#ff6a3d', teams:[
-    ['Brahm','Nidhi','Ankit','Bajrang','Bansi','Vanshika','Dr Anurag'],
-    ['Rakhi','Himanshu','Sandeep','Nawaz','Vishal','Sachin','Shivani'],
-    ['Prashant','Tanishq','Neha','Ravi','Deepanshu','Puneet','Tripti'],
-    ['Mohit','Dixita','Aamir','Mehak','Manish','Parthiv']
-  ]}
+const TEAMS = [
+  {name:'Fit Warriors',   captain:'Rohit Krishna',   color:'#35e0ff'},
+  {name:'Fitfinity',      captain:'Niharika',        color:'#ff6a3d'},
+  {name:'Caliber 22',     captain:'Prashant Lajpat', color:'#ffc83d'},
+  {name:'Tond Par Tala',  captain:'Rakhi',           color:'#b46bff'},
+  {name:'BMI 007',        captain:'Brahm',           color:'#3dff9a'},
+  {name:'TRUE Force',     captain:'Mohit',           color:'#ff4d8d'},
+  {name:'The Burn Unit',  captain:'Prashant 52',     color:'#4d8dff'}
 ];
-/* Fill these in when captains send their names; they can also be typed on screen. */
-const TEAM_NAMES = {};
-
-const queue = [];
-CENTERS.forEach(c => c.teams.forEach((t,i) => queue.push({center:c.name, color:c.color, n:i+1, captain:t[0], members:t.slice(1)})));
-queue.forEach((q,i)=>q.key='t'+i);
-const total = queue.reduce((s,q)=>s+1+q.members.length,0);
-document.getElementById('stats').textContent = queue.length+' captains · '+total+' players · 2 centers';
+const queue = TEAMS.map((t,i)=>Object.assign({n:i+1, key:'t'+i}, t));
+document.getElementById('stats').textContent = queue.length+' teams · '+queue.length+' captains';
 
 const $ = id => document.getElementById(id);
 const reduce = matchMedia('(prefers-reduced-motion: reduce)').matches;
 const sleep = ms => new Promise(r=>setTimeout(r, reduce?Math.min(ms,60):ms));
-let names = Object.assign({}, TEAM_NAMES);
-try { Object.assign(names, JSON.parse(localStorage.getItem('teamNames')||'{}')); } catch(e){}
-function saveNames(){ try{ localStorage.setItem('teamNames', JSON.stringify(names)); }catch(e){} }
-const nameOf = q => names[q.key] || ('Team '+q.captain);
+const nameOf = q => q.name;
 
 function show(id){ ['intro','team','finale'].forEach(s=>$(s).classList.toggle('hidden', s!==id)); window.scrollTo(0,0); }
 
@@ -203,8 +189,8 @@ async function reveal(i){
   const my = ++token; idx = i; const q = queue[i]; closeSpot();
   document.documentElement.style.setProperty('--accent', q.color);
   show('team'); mood('build');
-  $('where').textContent = q.center+' · Team '+q.n+' of '+CENTERS.find(c=>c.name===q.center).teams.length;
-  $('cap').classList.add('hidden'); $('roster').innerHTML=''; $('next').disabled=true;
+  $('where').textContent = 'Team '+q.n+' of '+queue.length;
+  $('cap').classList.add('hidden'); $('next').disabled=true;
   $('count').classList.remove('hidden');
   for (const n of ['3','2','1']){
     if(my!==token) return;
@@ -215,43 +201,30 @@ async function reveal(i){
   $('count').classList.add('hidden'); $('count').textContent='';
   $('capname').textContent=q.captain;
   const tn=$('tname'); tn.textContent=nameOf(q);
-  const ok = await spotlight(my, q.captain, 'Captain · '+q.center+' · Team '+q.n, {cap:true, hold:1700, onLand:()=>{ hit(q); setTimeout(()=>{ if(my===token) mood('cruise'); },2800); }});
+  const ok = await spotlight(my, q.name, 'Team '+q.n+' of '+queue.length, {cap:true, hold:1800, onLand:()=>{ hit(q); setTimeout(()=>{ if(my===token) mood('cruise'); },2800); }});
   if(!ok) return;
-  $('cap').classList.remove('hidden'); $('capname').classList.remove('pop'); void $('capname').offsetWidth; $('capname').classList.add('pop');
-  await sleep(700);
-  for (let k=0;k<q.members.length;k++){
-    const m=q.members[k];
-    if(my!==token) return;
-    const ok2 = await spotlight(my, m, 'Player '+(k+1)+' of '+q.members.length, {hold:850, onLand:()=>{ burst(q.color,45); sfx.member(); sfx.slam(); }});
-    if(!ok2) return;
-    const li=document.createElement('li'); li.textContent=m; $('roster').appendChild(li);
-    await sleep(250);
-  }
+  const ok2 = await spotlight(my, q.captain, 'Captain of '+q.name, {cap:true, hold:1500, onLand:()=>{ burst(q.color,90); sfx.captain(); sfx.slam(); }});
+  if(!ok2) return;
+  $('cap').classList.remove('hidden'); $('tname').classList.remove('pop'); void $('tname').offsetWidth; $('tname').classList.add('pop');
+  await sleep(600);
   if(my!==token) return;
   burst(q.color, 60); sfx.fanfare();
   $('next').textContent = i===queue.length-1 ? 'See all teams' : 'Next team';
   $('next').disabled=false; $('next').focus({preventScroll:true});
 }
-$('tname').addEventListener('input', e=>{ if(idx>=0){ const v=e.target.textContent.trim(); if(v) names[queue[idx].key]=v; else delete names[queue[idx].key]; saveNames(); }});
-$('tname').addEventListener('keydown', e=>{ if(e.key==='Enter'){ e.preventDefault(); e.target.blur(); }});
 
 function finale(){
   token++; closeSpot(); show('finale'); document.documentElement.style.setProperty('--accent', '#ffc83d');
   const root=$('all'); root.innerHTML='';
-  CENTERS.forEach(c=>{
-    const sec=document.createElement('div'); sec.className='sec'; sec.style.setProperty('--accent', c.color);
-    sec.innerHTML='<h2 class="display" style="color:'+c.color+'">'+c.name+'</h2>'; root.appendChild(sec);
-    const g=document.createElement('div'); g.className='grid';
-    queue.filter(q=>q.center===c.name).forEach(q=>{
-      const d=document.createElement('div'); d.className='card'; d.style.setProperty('--accent', c.color);
-      d.innerHTML='<div class="eyebrow">Team '+q.n+'</div><h3></h3><p class="cap"><span>Captain</span><br></p><ul></ul>';
-      d.querySelector('h3').textContent=nameOf(q);
-      d.querySelector('.cap').appendChild(document.createTextNode(q.captain));
-      q.members.forEach(m=>{const li=document.createElement('li'); li.textContent=m; d.querySelector('ul').appendChild(li);});
-      g.appendChild(d);
-    });
-    root.appendChild(g);
+  const g=document.createElement('div'); g.className='grid';
+  queue.forEach(q=>{
+    const d=document.createElement('div'); d.className='card'; d.style.setProperty('--accent', q.color);
+    d.innerHTML='<div class="eyebrow">Team '+q.n+'</div><h3></h3><p class="cap"><span>Captain</span><br></p>';
+    d.querySelector('h3').textContent=q.name;
+    d.querySelector('.cap').appendChild(document.createTextNode(q.captain));
+    g.appendChild(d);
   });
+  root.appendChild(g);
   burst('#ffc83d', 140); sfx.fanfare(); mood('drop'); setTimeout(()=>mood('cruise'),3000);
 }
 
